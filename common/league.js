@@ -51,6 +51,7 @@
     S.scores = sc;
     var cl = classes();
     if (cl.length && cl.indexOf(S.cls) < 0) S.cls = cl[0];
+    if (!S.homed && S.who && cl.indexOf(S.who.cls) >= 0) { S.cls = S.who.cls; S.homed = true; }
   }
   function classes() {
     var set = {}; S.students.forEach(function (s) { set[s.cls] = 1; });
@@ -160,6 +161,36 @@
   function hasScore(sets) {
     return (sets || []).some(function (t) { return t && ((t[0] !== '' && t[0] != null) || (t[1] !== '' && t[1] != null)); });
   }
+  /* 첫 화면: 내가 누구와 어떤 순서로 경기하는지 크게 보여 줍니다(학생이 '나는 누구인가요'를 고른 뒤). */
+  function myOrderHtml(cls) {
+    if (!(S.role === 'student' && S.who && S.who.cls === cls)) return '';
+    var ent = S.entries[cls], g = S.groups[cls] || [], gi = -1, me = null;
+    g.forEach(function (ids, i) { ids.forEach(function (id) { if (!gone(cls, id) && ent[id] && ent[id].m.some(function (s) { return s.no === S.who.no; })) { gi = i; me = id; } }); });
+    if (me === null) return '';
+    var rows = [], done = 0, total = 0, nextSet = false;
+    schedule(g[gi], cls).forEach(function (rd, ri) {
+      var rk = cls + '|' + gi + '|' + ri, found = null;
+      rd.forEach(function (m) {
+        if (gone(cls, m[0]) || gone(cls, m[1])) return;
+        if (m[0] === me || m[1] === me) found = m;
+      });
+      var rname = rd.extra ? '전학생 경기' : (ri + 1) + '라운드';
+      if (!found) { if (!rd.extra) rows.push('<li class="rest"><span class="rn">' + rname + '</span><span class="op">쉬는 시간</span></li>'); return; }
+      var meFirst = found[0] === me, opp = meFirst ? found[1] : found[0], key = found[0] + '-' + found[1];
+      var r = result(setsOf(cls, key)); total++;
+      var st, cl2 = '';
+      if (r) {
+        done++;
+        var mine = meFirst ? r.pa : r.pb, theirs = meFirst ? r.pb : r.pa;
+        var w = r.w === 'd' ? '무' : ((r.w === 'a') === meFirst ? '승' : '패');
+        st = '<span class="stt ' + (w === '승' ? 'w' : w === '패' ? 'l' : 'd') + '">' + w + ' ' + mine + ':' + theirs + '</span>'; cl2 = ' done';
+      } else if (!nextSet) { nextSet = true; st = '<span class="stt next">지금 할 차례</span>'; cl2 = ' next'; }
+      else st = '<span class="stt wait">대기</span>';
+      rows.push('<li class="' + cl2.trim() + '"><button type="button" data-act="goto" data-g="' + gi + '" data-r="' + rk + '" data-k="' + key + '"><span class="rn">' + rname + '</span><span class="op">' + label(ent[opp]) + '</span>' + st + '</button></li>');
+    });
+    return '<div class="card myord"><h2>내 경기 순서 <small>' + esc(S.who.name) + ' · ' + done + ' / ' + total + '경기 완료</small></h2><ol>' + rows.join('') + '</ol>' +
+      (total && done === total ? '<p class="msg" style="margin:8px 0 0">🎉 내 경기를 모두 끝냈어요!</p>' : '<p class="msg" style="margin:8px 0 0">경기를 누르면 점수 입력 칸으로 이동해요.</p>') + '</div>';
+  }
   function matchHtml(cls, gi, x, y) {
     var key = x + '-' + y, id = cls + '|' + key, rec = S.scores[id], saved = rec ? rec.sets : [], n = S.cfg.sets, r = result(saved);
     var has = hasScore(saved), draft = S.draft[id], editing = !!draft || !has, sets = draft || saved;
@@ -211,7 +242,7 @@
       m.innerHTML = head + '<div class="groups">' + g.map(function (_, gi) { return '<div class="card"><h2>' + gName(S.cls, gi) + '</h2>' + standHtml(S.cls, gi) + matrixHtml(S.cls, gi) + '</div>'; }).join('') + '</div>';
       return;
     }
-    m.innerHTML = head + '<div class="groups">' + g.map(function (ids, gi) {
+    m.innerHTML = head + myOrderHtml(S.cls) + '<div class="groups">' + g.map(function (ids, gi) {
       var firstOpen = false;
       return '<div class="card" data-card="' + gi + '"><h2>' + gName(S.cls, gi) + '</h2>' +
         schedule(ids, S.cls).map(function (rd0, ri) {
@@ -398,9 +429,15 @@
     else if (t.dataset.act === 'teacher') { S.gateTeacher = true; S.role = ''; S.code = ''; S.err = ''; }
     else if (t.dataset.act === 'cancel') { S.gateTeacher = false; S.err = ''; start(); return; }
     else if (t.dataset.act === 'repick') S.pick = true;
+    else if (t.dataset.act === 'goto') {
+      S.open[t.dataset.r] = true; render();
+      var tg = document.querySelector('.match[data-g="' + t.dataset.g + '"][data-k="' + t.dataset.k + '"]');
+      if (tg) { tg.scrollIntoView({ behavior: 'smooth', block: 'center' }); tg.classList.add('flash'); setTimeout(function () { tg.classList.remove('flash'); }, 1800); }
+      return;
+    }
     else if (t.dataset.act === 'whook') {
       var c = +$('#wc').value, n = +$('#wn').value, s = stu(c, n);
-      if (!s) return; S.who = { cls: c, no: n, name: s.name }; S.pick = false; ls.set(P + 'who', JSON.stringify(S.who));
+      if (!s) return; S.who = { cls: c, no: n, name: s.name }; S.cls = c; S.pick = false; ls.set(P + 'who', JSON.stringify(S.who));
     }
     else if (t.dataset.act === 'ok') { confirmScore(S.cls, t.dataset.k); return; }
     else if (t.dataset.act === 'edit') { var eid = S.cls + '|' + t.dataset.k, er = S.scores[eid]; S.draft[eid] = (er && er.sets ? er.sets : []).map(function (q) { return (q || ['', '']).slice(); }); S.status = ''; }
