@@ -182,3 +182,9 @@ details.rd>.match:first-of-type{border-top:0}
 .myord li.rest{display:flex;flex-direction:column;gap:4px;padding:10px 12px;color:var(--muted);border:1px dashed var(--line);border-radius:14px;min-height:84px}
 .myord li.rest .op{font-size:14px;font-weight:600}
 .match.flash{outline:3px solid var(--accent);outline-offset:3px;border-radius:12px;transition:outline-color .3s}
+
+.myord summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.myord summary::-webkit-details-marker{display:none}
+.myord summary h2{margin:0;flex:1}
+.myord summary::after{content:'';width:10px;height:10px;border-right:2.5px solid var(--muted);border-bottom:2.5px solid var(--muted);transform:rotate(45deg);margin:0 4px 4px 0;transition:transform .2s}
+.myord details[open] summary::after{transform:rotate(-135deg);margin:4px 4px 0 0}

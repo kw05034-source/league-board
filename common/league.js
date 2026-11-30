@@ -188,8 +188,9 @@
       else st = '<span class="stt wait">대기</span>';
       rows.push('<li class="' + cl2.trim() + '"><button type="button" data-act="goto" data-g="' + gi + '" data-r="' + rk + '" data-k="' + key + '"><span class="rn">' + rname + '</span><span class="op">' + label(ent[opp]) + '</span>' + st + '</button></li>');
     });
-    return '<div class="card myord"><h2>내 경기 순서 <small>' + esc(S.who.name) + ' · ' + done + ' / ' + total + '경기 완료</small></h2><ol>' + rows.join('') + '</ol>' +
-      (total && done === total ? '<p class="msg" style="margin:8px 0 0">🎉 내 경기를 모두 끝냈어요!</p>' : '<p class="msg" style="margin:8px 0 0">경기를 누르면 점수 입력 칸으로 이동해요.</p>') + '</div>';
+    var ok = 'myord|' + cls, isOpen = S.open[ok] === undefined ? true : S.open[ok];
+    return '<div class="card myord"><details data-ok="' + ok + '"' + (isOpen ? ' open' : '') + '><summary><h2>내 경기 순서 <small>' + esc(S.who.name) + ' · ' + done + ' / ' + total + '경기 완료</small></h2></summary><ol>' + rows.join('') + '</ol>' +
+      (total && done === total ? '<p class="msg" style="margin:8px 0 0">🎉 내 경기를 모두 끝냈어요!</p>' : '<p class="msg" style="margin:8px 0 0">경기를 누르면 점수 입력 칸으로 이동해요.</p>') + '</details></div>';
   }
   function matchHtml(cls, gi, x, y) {
     var key = x + '-' + y, id = cls + '|' + key, rec = S.scores[id], saved = rec ? rec.sets : [], n = S.cfg.sets, r = result(saved);
