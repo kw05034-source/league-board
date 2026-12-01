@@ -188,3 +188,7 @@ details.rd>.match:first-of-type{border-top:0}
 .myord summary h2{margin:0;flex:1}
 .myord summary::after{content:'';width:10px;height:10px;border-right:2.5px solid var(--muted);border-bottom:2.5px solid var(--muted);transform:rotate(45deg);margin:0 4px 4px 0;transition:transform .2s}
 .myord details[open] summary::after{transform:rotate(-135deg);margin:4px 4px 0 0}
+
+.seasbar{display:flex;gap:4px;padding:3px;border-radius:999px;background:var(--line);margin-right:8px}
+#clsBar .tab.seas{border:0;background:transparent;padding:6px 14px;font-size:14px}
+#clsBar .tab.seas[aria-pressed="true"]{background:var(--ink,#222);color:#fff}

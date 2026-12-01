@@ -11,14 +11,14 @@
   };
   var P = 'league-' + C.grade + '-';
   var S = { draft: {}, open: {}, late: {}, editStu: null, opt: { assign: 'snake', split: '0', km: '1', kf: '1', ka: '1' }, code: ls.get(P + 'code') || '', role: '', cfg: {}, students: [], entries: {}, groups: {}, scores: {},
-    cls: 1, view: 'play', who: null, status: '', armed: null, err: '', pick: false };
+    cls: 1, season: +ls.get(P + 'season') || 1, view: 'play', who: null, status: '', armed: null, err: '', pick: false };
   try { S.who = JSON.parse(ls.get(P + 'who')); } catch (e) {}
   var pending = {}, timers = {};
 
   /* ---------- 서버 통신 ---------- */
   function api(action, params) {
     if (!C.api || /^PASTE/.test(C.api)) return Promise.reject(Object.assign(new Error('config.js에 Apps Script 주소가 없습니다.'), { code: 'noapi' }));
-    var body = JSON.stringify(Object.assign({ action: action, code: S.code }, params || {}));
+    var body = JSON.stringify(Object.assign({ action: action, code: S.code }, C.seasons ? { season: S.season } : {}, params || {}));
     return fetch(C.api, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: body })
       .then(function (r) { return r.json(); })
       .then(function (j) {
@@ -58,7 +58,9 @@
     return Object.keys(set).map(Number).sort(function (a, b) { return a - b; });
   }
   function refresh(force) {
+    var sn = S.season;
     return api('load').then(function (j) {
+      if (C.seasons && sn !== S.season) return;
       var before = JSON.stringify([S.groups, S.scores, S.cfg, S.students, S.late]);
       apply(j);
       var after = JSON.stringify([S.groups, S.scores, S.cfg, S.students, S.late]);
@@ -223,7 +225,8 @@
     if (!S.role) { renderGate(); return; }
     var cls = classes();
     $('#sub').textContent = S.role === 'admin' ? '교사 모드' : '';
-    $('#clsBar').innerHTML = cls.map(function (c) { return '<button class="tab" aria-pressed="' + (c === S.cls) + '" data-cls="' + c + '">' + c + '반</button>'; }).join('');
+    var seas = C.seasons ? '<span class="seasbar">' + [1, 2, 3].map(function (n) { return '<button class="tab seas" aria-pressed="' + (n === S.season) + '" data-season="' + n + '">시즌' + n + '</button>'; }).join('') + '</span>' : '';
+    $('#clsBar').innerHTML = seas + cls.map(function (c) { return '<button class="tab" aria-pressed="' + (c === S.cls) + '" data-cls="' + c + '">' + c + '반</button>'; }).join('');
     var views = [['play', '경기 입력'], ['table', '순위표']]; if (S.role === 'admin') views.push(['admin', '교사 관리']);
     $('#viewBar').innerHTML = views.map(function (v) { return '<button class="tab" aria-pressed="' + (v[0] === S.view) + '" data-view="' + v[0] + '">' + v[1] + '</button>'; }).join('') +
       '<span class="grow"></span>' + (S.role === 'admin' ? '<button class="tab" data-act="logout">교사 나가기</button>' : '<button class="tab" data-act="teacher">교사 입장</button>' + (S.code ? '<button class="tab" data-act="logout">나가기</button>' : ''));
@@ -424,7 +427,15 @@
   document.addEventListener('toggle', function (e) { var d = e.target; if (d && d.dataset && d.dataset.ok) S.open[d.dataset.ok] = d.open; }, true);
   document.addEventListener('click', function (e) {
     var t = e.target.closest('button'); if (!t) return;
-    if (t.dataset.cls) { S.cls = +t.dataset.cls; S.armed = null; }
+    if (t.dataset.season) {
+      var ns = +t.dataset.season; if (ns === S.season) return;
+      S.season = ns; ls.set(P + 'season', String(ns)); S.armed = null;
+      S.groups = {}; S.entries = {}; S.late = {}; S.scores = {}; S.open = {}; S.draft = {}; pending = {};
+      S.status = '시즌' + ns + ' 불러오는 중…'; render();
+      refresh(true).then(function () { S.status = ''; setStatus(); }).catch(function (er) { S.status = '불러오기 실패: ' + er.message; setStatus(); });
+      return;
+    }
+    else if (t.dataset.cls) { S.cls = +t.dataset.cls; S.armed = null; }
     else if (t.dataset.view) { S.view = t.dataset.view; S.armed = null; }
     else if (t.dataset.act === 'logout') { logout(); return; }
     else if (t.dataset.act === 'teacher') { S.gateTeacher = true; S.role = ''; S.code = ''; S.err = ''; }
