@@ -192,3 +192,4 @@ details.rd>.match:first-of-type{border-top:0}
 .seasbar{display:flex;gap:4px;padding:3px;border-radius:999px;background:var(--line);margin-right:8px}
 #clsBar .tab.seas{border:0;background:transparent;padding:6px 14px;font-size:14px}
 #clsBar .tab.seas[aria-pressed="true"]{background:var(--ink,#222);color:#fff}
+.closedbar{background:#fff3cd;border-radius:10px;padding:8px 12px}.closedbar .msg{color:#7a5b00;font-weight:700}

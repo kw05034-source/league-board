@@ -28,7 +28,7 @@
   }
   function stu(cls, no) { return S.students.find(function (s) { return s.cls === cls && s.no === no; }); }
   function apply(j) {
-    S.role = j.role; S.cfg = j.config; S.students = j.students;
+    S.role = j.role; S.closed = !!j.closed; S.cfg = j.config; S.students = j.students;
     S.entries = {}; S.groups = {}; S.late = {};
     var rows = j.groups.slice().sort(function (a, b) { return a.cls - b.cls || a.group - b.group || a.entry - b.entry; });
     rows.forEach(function (g) {
@@ -197,7 +197,7 @@
   function matchHtml(cls, gi, x, y) {
     var key = x + '-' + y, id = cls + '|' + key, rec = S.scores[id], saved = rec ? rec.sets : [], n = S.cfg.sets, r = result(saved);
     var has = hasScore(saved), draft = S.draft[id], editing = !!draft || !has, sets = draft || saved;
-    var locked = rec && rec.locked && S.role !== 'admin', ent = S.entries[cls], inputs = '', off = (locked || !editing) ? ' disabled' : '';
+    var locked = ((rec && rec.locked) || S.closed) && S.role !== 'admin', ent = S.entries[cls], inputs = '', off = (locked || !editing) ? ' disabled' : '';
     for (var i = 0; i < n; i++) {
       var s = sets[i] || ['', ''], pre = n > 1 ? (i + 1) + '세트 ' : '';
       inputs += '<div class="set">' + (n > 1 ? '<span>' + (i + 1) + '세트</span>' : '') +
@@ -232,6 +232,7 @@
       '<span class="grow"></span>' + (S.role === 'admin' ? '<button class="tab" data-act="logout">교사 나가기</button>' : '<button class="tab" data-act="teacher">교사 입장</button>' + (S.code ? '<button class="tab" data-act="logout">나가기</button>' : ''));
     var banner = '';
     if (S.role === 'student' && S.who && !S.pick) banner = '<div class="bar"><span class="msg">입력자: ' + esc(whoStr()) + '</span><button class="tab" data-act="repick">바꾸기</button></div>';
+    if (C.seasons && S.closed) banner += '<div class="bar closedbar"><span class="msg">🔒 시즌' + S.season + ' 마감 — ' + (S.role === 'admin' ? '학생은 점수를 고칠 수 없습니다.' : '보기만 할 수 있습니다.') + '</span></div>';
     $('#banner').innerHTML = banner;
     var m = $('#main');
     if (S.view === 'admin' && S.role === 'admin') { m.innerHTML = adminHtml(); return; }
@@ -303,6 +304,7 @@
         : '<label class="f">조 수<input type="number" id="ka" min="1" max="30" style="width:72px" value="' + esc(S.opt.ka) + '"></label>') + '</div>' +
       '<p class="msg" style="margin:0">조 수를 1로 하면 전원이 한 조(풀리그)입니다. 한 조는 최소 2명이 되도록 자동으로 줄입니다.</p>' +
       '<p class="msg' + (done ? ' err' : '') + '" style="margin:0">' + (done ? '이 반에 입력된 점수가 ' + done + '개 있습니다. 다시 편성하면 화면에서는 지워지고, 구글 시트의 Backup 탭에 보관됩니다.' : '다시 편성하면 이 반의 점수가 지워집니다.') + ' 확정된 경기가 있으면 먼저 확정을 풀어야 합니다.</p></div>' +
+      (C.seasons ? '<div class="card"><h2>시즌' + S.season + ' 마감</h2><p class="msg" style="margin:0">' + (S.closed ? '마감된 시즌입니다. 학생은 점수를 고칠 수 없고, 조 편성·점수 초기화도 막혀 있습니다. 교사는 점수를 고칠 수 있습니다.' : '마감하면 이 시즌의 모든 반에서 학생이 점수를 고칠 수 없고 조 편성·점수 초기화도 막힙니다. 언제든 해제할 수 있습니다.') + '</p><div class="bar"><button class="btn' + (S.armed === 'closeseason' ? ' danger' : '') + '" data-act="closeseason">' + (S.closed ? '시즌' + S.season + ' 마감 해제' : (S.armed === 'closeseason' ? '정말 시즌' + S.season + ' 마감' : '시즌' + S.season + ' 마감하기')) + '</button></div></div>' : '') +
       '<div class="card"><h2>' + cls + '반 점수 초기화</h2><p class="msg" style="margin:0">조 편성은 그대로 두고, 한 성별의 경기 점수만 지웁니다. 지운 점수는 구글 시트의 Backup 탭에 보관됩니다.</p>' +
       '<div class="bar">' + ['남', '여'].map(function (x) { var k = sexScoreCount(cls, x); return '<button class="btn' + (S.armed === 'clr:' + x ? ' danger' : '') + '" data-act="clr" data-sex="' + x + '"' + (k ? '' : ' disabled') + '>' + (S.armed === 'clr:' + x ? '정말 ' + x + ' 점수 ' + k + '개 지우기' : x + '자 점수 초기화 (' + k + '개)') + '</button>'; }).join('') + '</div>' +
       '<p class="msg" style="margin:0">남녀 같이 편성한 조에서 남녀가 맞붙은 경기는 어느 쪽에도 속하지 않아 지워지지 않습니다. 확정된 경기가 있으면 먼저 확정을 풀어야 합니다.</p></div>' +
@@ -394,7 +396,7 @@
       var d = new Date(); S.status = '저장됨 ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); setStatus();
     }).catch(function (e) {
       if (e.code === 'zero') { delete pending[id]; delete S.scores[id]; S.status = e.message; refresh(true).catch(function () {}); return; }
-      if (e.code === 'locked') { delete pending[id]; S.status = e.message; refresh(true).catch(function () {}); return; }
+      if (e.code === 'locked' || e.code === 'closed') { delete pending[id]; S.status = e.message; refresh(true).catch(function () {}); return; }
       if (e.code === 'bad_code') { logout(); return; }
       S.status = '저장 실패: ' + e.message + ' (5초 뒤 다시 시도)'; setStatus();
       timers[id] = setTimeout(function () { doSave(cls, key); }, 5000);
@@ -497,6 +499,13 @@
       api('addStudent', { cls: ncls, grade: C.grade, no: nno === '' ? 0 : +nno, name: nm, sex: $('#ns-sex').value, group: gsel })
         .then(function (j) { S.status = ncls + '반 ' + j.no + '번 ' + nm + ' 학생을 추가했습니다' + (j.group ? ' (' + gName(ncls, j.group - 1) + ')' : '') + '.'; return refresh(true); })
         .catch(function (er) { S.status = '추가 실패: ' + er.message; setStatus(); });
+      return;
+    }
+    else if (t.dataset.act === 'closeseason') {
+      if (!S.closed && S.armed !== 'closeseason') { S.armed = 'closeseason'; render(); return; }
+      S.armed = null; var want = !S.closed;
+      api('setClosed', { closed: want }).then(function () { S.status = '시즌' + S.season + (want ? ' 마감했습니다.' : ' 마감을 해제했습니다.'); return refresh(true); })
+        .catch(function (er) { S.status = '실패: ' + er.message; setStatus(); });
       return;
     }
     else if (t.dataset.act === 'lockall' || t.dataset.act === 'unlockall') {
