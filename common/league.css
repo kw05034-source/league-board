@@ -193,3 +193,11 @@ details.rd>.match:first-of-type{border-top:0}
 #clsBar .tab.seas{border:0;background:transparent;padding:6px 14px;font-size:14px}
 #clsBar .tab.seas[aria-pressed="true"]{background:var(--ink,#222);color:#fff}
 .closedbar{background:#fff3cd;border-radius:10px;padding:8px 12px}.closedbar .msg{color:#7a5b00;font-weight:700}
+
+tr.medal.m1>td{background:#ffe27a;color:#4a3800}
+tr.medal.m2>td{background:#dfe4ea;color:#2b3138}
+tr.medal.m3>td{background:#efc29a;color:#4a2a0c}
+tr.medal.m1>td.rank::before{content:'🥇 '}
+tr.medal.m2>td.rank::before{content:'🥈 '}
+tr.medal.m3>td.rank::before{content:'🥉 '}
+@media(prefers-color-scheme:dark){tr.medal.m1>td{background:#6b5a14;color:#fff3c4}tr.medal.m2>td{background:#4a525c;color:#eef1f4}tr.medal.m3>td{background:#6b4526;color:#ffe3cc}}
