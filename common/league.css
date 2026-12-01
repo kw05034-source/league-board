@@ -194,10 +194,14 @@ details.rd>.match:first-of-type{border-top:0}
 #clsBar .tab.seas[aria-pressed="true"]{background:var(--ink,#222);color:#fff}
 .closedbar{background:#fff3cd;border-radius:10px;padding:8px 12px}.closedbar .msg{color:#7a5b00;font-weight:700}
 
-tr.medal.m1>td{background:#ffe27a;color:#4a3800}
-tr.medal.m2>td{background:#dfe4ea;color:#2b3138}
-tr.medal.m3>td{background:#efc29a;color:#4a2a0c}
+tr.medal{background-size:260% 100%;animation:sheen 5s ease-in-out infinite;box-shadow:inset 0 1px 0 rgba(255,255,255,.7),inset 0 -1px 0 rgba(0,0,0,.12)}
+tr.medal>td{background:transparent!important;font-weight:700;text-shadow:0 1px 0 rgba(255,255,255,.45)}
+tr.medal.m1{background-image:linear-gradient(105deg,#d9a21b 0%,#ffe680 18%,#fff8d0 28%,#f2c230 40%,#c99410 58%,#ffe27a 74%,#fff4b8 84%,#e0aa22 100%);color:#4a3200}
+tr.medal.m2{background-image:linear-gradient(105deg,#9aa3ad 0%,#e6eaee 18%,#ffffff 28%,#c3cad2 40%,#8d96a1 58%,#e2e6ea 74%,#f8fafb 84%,#a4acb6 100%);color:#262c33;animation-delay:-1.2s}
+tr.medal.m3{background-image:linear-gradient(105deg,#a5622f 0%,#e8b184 18%,#f9d9bd 28%,#c98652 40%,#955523 58%,#e3a977 74%,#f6cfae 84%,#b06f3b 100%);color:#40220a;animation-delay:-2.4s}
 tr.medal.m1>td.rank::before{content:'🥇 '}
 tr.medal.m2>td.rank::before{content:'🥈 '}
 tr.medal.m3>td.rank::before{content:'🥉 '}
-@media(prefers-color-scheme:dark){tr.medal.m1>td{background:#6b5a14;color:#fff3c4}tr.medal.m2>td{background:#4a525c;color:#eef1f4}tr.medal.m3>td{background:#6b4526;color:#ffe3cc}}
+@keyframes sheen{0%,100%{background-position:0% 0}50%{background-position:100% 0}}
+@media(prefers-reduced-motion:reduce){tr.medal{animation:none}}
+@media(prefers-color-scheme:dark){tr.medal{box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -1px 0 rgba(0,0,0,.4)}}
